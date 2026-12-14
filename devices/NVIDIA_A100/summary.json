@@ -1,33 +1,146 @@
 {
  "device": "NVIDIA_A100",
  "cls": "gpu",
- "category": "earlier",
+ "category": "final",
  "core": true,
  "name": "NVIDIA A100",
  "spec": "Ampere \u00b7 108 SMs \u00b7 40 GB HBM2 (variant assumed) \u00b7 CloudLab",
  "limits": [
   "Memory: 40 GB HBM2, 1555 GB/s",
   "Compute: 108 SMs \u00d7 64 fp32 cores \u00d7 2 \u00d7 1.41 GHz boost = 19.5 TFLOP/s fp32; fp64 9.7, fp64 tensor 19.5, bf16 tensor 312",
-  "Measured by the earlier scripts: memory 1.48 TB/s (95% of theory), best GEMV larger than the cache; compute 19.2 TFLOP/s fp32 (98% of theory) \u00b7 6.8 TFLOP/s fp64 (70% of theory), best matrix multiply"
+  "Measured: memory 1.36 TB/s (88% of theory), memory streaming test; compute 19.2 TFLOP/s fp32 (98% of theory) \u00b7 18.6 TFLOP/s fp64 (191% of theory), best matrix multiply"
  ],
  "overview": {
   "file": "overview.png",
   "title": "How close each workload gets to the theoretical peak",
   "caption": "Each bar is one workload at its largest size; 100% (dashed) is the theoretical peak of the hardware."
  },
- "no_limit": [],
+ "no_limit": [
+  "Monte Carlo option pricing",
+  "Bilateral image filter",
+  "Sorting",
+  "Search in sorted keys",
+  "AES encryption",
+  "SHA-256 hashing",
+  "Histogram",
+  "Physics constraint solver"
+ ],
  "workloads": [
   {
-   "id": "B3",
-   "name": "Sparse matrix \u00d7 vector (SpMV)",
-   "what": "Multiplies a matrix that is mostly zeros by a vector, as used in scientific solvers.",
-   "key": "1.38 TB/s",
+   "id": "B1",
+   "name": "SAXPY (vector update)",
+   "what": "Updates a long vector with y = a\u00b7x + y: almost pure memory traffic.",
+   "key": "1.37 TB/s",
    "header": {
     "peak": [
      "Memory: 40 GB HBM2, 1555 GB/s"
     ],
-    "measured": [],
-    "achieved": "At sizes larger than the cache: 676 GB/s to 1.38 TB/s (43\u201389% of the theoretical limit); best at size 16384, density 0.25, fp32.",
+    "measured": [
+     "Measured memory limit: 1.36 TB/s (88% of theory)"
+    ],
+    "achieved": "At sizes larger than the cache: 1.33 TB/s to 1.38 TB/s (86\u201389% of the theoretical limit); best at vector length 256M, fp64.",
+    "why": [
+     "Each element is read and written once with almost no arithmetic, so memory speed sets the limit; sizes that fit in the cache can run faster than memory allows."
+    ]
+   },
+   "figures": [
+    {
+     "file": "B1_heat1.png",
+     "title": "GB/s by number format and size",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "B1_speed.png",
+     "title": "Speed vs problem size (GB/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "B1_share.png",
+     "title": "Share of the theoretical peak (%)",
+     "caption": "100% (dashed) is the theoretical memory speed; sizes that fit in the cache are left out."
+    },
+    {
+     "file": "B1_precision.png",
+     "title": "Number format comparison (GB/s)",
+     "caption": "Each bar group is one size; bars compare number formats (fp64 = 64-bit, fp32 = 32-bit, bf16 = 16-bit)."
+    },
+    {
+     "file": "B1_energy.png",
+     "title": "Energy efficiency (GB per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "B1_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "B2",
+   "name": "Fluid simulation (LBM)",
+   "what": "One time step of a 3-D fluid simulation on a grid of cells.",
+   "key": "8,861 MLUPS",
+   "header": {
+    "peak": [
+     "Memory: 40 GB HBM2, 1555 GB/s"
+    ],
+    "measured": [
+     "Measured memory limit: 1.36 TB/s (88% of theory)"
+    ],
+    "achieved": "At sizes larger than the cache: 4,357 MLUPS to 8,861 MLUPS (82\u201387% of the theoretical limit); best at grid size 256, fp32.",
+    "why": [
+     "Every grid cell reads and writes 19 values per step with little arithmetic, so memory speed sets the limit."
+    ]
+   },
+   "figures": [
+    {
+     "file": "B2_heat1.png",
+     "title": "MLUPS by number format and size",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "B2_speed.png",
+     "title": "Speed vs problem size (MLUPS)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "B2_share.png",
+     "title": "Share of the theoretical peak (%)",
+     "caption": "100% (dashed) is the theoretical memory speed; sizes that fit in the cache are left out."
+    },
+    {
+     "file": "B2_precision.png",
+     "title": "Number format comparison (MLUPS)",
+     "caption": "Each bar group is one size; bars compare number formats (fp64 = 64-bit, fp32 = 32-bit, bf16 = 16-bit)."
+    },
+    {
+     "file": "B2_energy.png",
+     "title": "Energy efficiency (MLUPS per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "B2_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "B3",
+   "name": "Sparse matrix \u00d7 vector (SpMV)",
+   "what": "Multiplies a matrix that is mostly zeros by a vector, as used in scientific solvers.",
+   "key": "1.16 TB/s",
+   "header": {
+    "peak": [
+     "Memory: 40 GB HBM2, 1555 GB/s"
+    ],
+    "measured": [
+     "Measured memory limit: 1.36 TB/s (88% of theory)"
+    ],
+    "achieved": "At sizes larger than the cache: 194 GB/s to 1.16 TB/s (12\u201375% of the theoretical limit); best at matrix size large, 3-D grid matrix.",
     "why": [
      "Mostly streams the matrix from memory; the irregular (power-law) matrix reads the vector at scattered places, which wastes part of the memory bandwidth."
     ]
@@ -35,53 +148,91 @@
    "figures": [
     {
      "file": "B3_heat1.png",
-     "title": "GB/s by number of GPUs and size (fp32)",
-     "caption": "Brighter cells are faster; rows are the number of GPUs used together."
+     "title": "GB/s by matrix type and size",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
     },
     {
      "file": "B3_speed.png",
      "title": "Speed vs problem size (GB/s)",
-     "caption": "Each line is one number format (mean of the earlier script's runs); dashed lines are theoretical limits. Small sizes can exceed the memory limit because they fit in the on-chip cache."
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
     },
     {
-     "file": "B3_precision.png",
-     "title": "Number format comparison (GB/s)",
-     "caption": "Each bar group is one size; bars compare number formats."
-    },
-    {
-     "file": "B3_sparsity.png",
-     "title": "Speed vs sparsity (GB/s, fp32)",
-     "caption": "Each line is one matrix size; further right = denser matrix."
-    },
-    {
-     "file": "B3_time.png",
-     "title": "Where the time goes (fp32, % of total)",
-     "caption": "Our speed numbers count only the compute part; this shows how much time copying data would add."
+     "file": "B3_share.png",
+     "title": "Share of the theoretical peak (%)",
+     "caption": "100% (dashed) is the theoretical memory speed; sizes that fit in the cache are left out."
     },
     {
      "file": "B3_energy.png",
      "title": "Energy efficiency (GB per joule)",
-     "caption": "Work done per joule of energy (higher is better)."
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
     },
     {
      "file": "B3_power.png",
      "title": "Average power while running (watts)",
-     "caption": "Average GPU board power during the measurement."
+     "caption": "Average power drawn by the GPU board during the measurement."
     }
    ],
-   "note": "Earlier script: average of 15 timed runs; results were never checked against a reference."
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "B4",
+   "name": "Sparse matrix \u00d7 matrix (SpGEMM)",
+   "what": "Multiplies two mostly-zero matrices, as used in graph analytics.",
+   "key": "33.6 GFLOP/s",
+   "header": {
+    "peak": [
+     "Memory: 40 GB HBM2, 1555 GB/s"
+    ],
+    "measured": [
+     "Measured memory limit: 1.36 TB/s (88% of theory)"
+    ],
+    "achieved": "Reached 6.35 GFLOP/s to 33.6 GFLOP/s across sizes (2\u20137% of the theoretical limit); best at matrix size large, 3-D grid matrix.",
+    "why": [
+     "Building a sparse result needs scattered memory accesses and bookkeeping, so it reaches only a small share of the memory limit on every machine."
+    ]
+   },
+   "figures": [
+    {
+     "file": "B4_heat1.png",
+     "title": "GFLOP/s by matrix type and size",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "B4_speed.png",
+     "title": "Speed vs problem size (GFLOP/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "B4_share.png",
+     "title": "Share of the theoretical peak (%)",
+     "caption": "100% (dashed) is the theoretical memory speed; sizes that fit in the cache are left out."
+    },
+    {
+     "file": "B4_energy.png",
+     "title": "Energy efficiency (GFLOP per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "B4_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
   },
   {
    "id": "C1",
    "name": "Matrix multiply (GEMM)",
    "what": "Multiplies two dense square matrices: the core operation of scientific computing and AI.",
-   "key": "18.4 TFLOP/s",
+   "key": "19.2 TFLOP/s",
    "header": {
     "peak": [
      "Compute: 108 SMs \u00d7 64 fp32 cores \u00d7 2 \u00d7 1.41 GHz boost = 19.5 TFLOP/s fp32; fp64 9.7, fp64 tensor 19.5, bf16 tensor 312"
     ],
-    "measured": [],
-    "achieved": "Reached 2.5 TFLOP/s to 19.2 TFLOP/s across sizes (25\u201398% of the theoretical limit); best at size 8192, fp32. 16-bit (bf16): up to 284.1 TFLOP/s. fp64 on tensor cores: up to 19.4 TFLOP/s.",
+    "measured": [
+     "Measured compute limit: 19.2 TFLOP/s fp32 (98% of theory) \u00b7 18.6 TFLOP/s fp64 (191% of theory)"
+    ],
+    "achieved": "Reached 15.2 TFLOP/s to 19.2 TFLOP/s across sizes (78\u2013192% of the theoretical limit); best at matrix size n 8K, fp32. 16-bit (bf16): up to 270.4 TFLOP/s.",
     "why": [
      "Matrix multiply reuses each value many times, so large matrices run close to the compute limit; small matrices are held back by start-up overhead.",
      "Caution: fp64 on tensor cores reached 99.6% of its theoretical peak in the earlier script, which is unusually high; treat it as an upper bound until it is re-measured with the final scripts."
@@ -90,95 +241,519 @@
    "figures": [
     {
      "file": "C1_heat1.png",
-     "title": "GFLOP/s by number of GPUs and size (fp32)",
-     "caption": "Brighter cells are faster; rows are the number of GPUs used together."
+     "title": "GFLOP/s by software and size (fp32)",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "C1_heat2.png",
+     "title": "GFLOP/s by software and size (fp64)",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
     },
     {
      "file": "C1_speed.png",
      "title": "Speed vs problem size (GFLOP/s)",
-     "caption": "Each line is one number format (mean of the earlier script's runs); dashed lines are theoretical limits."
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
     },
     {
      "file": "C1_share.png",
      "title": "Share of the theoretical peak (%)",
-     "caption": "100% (dashed) is the theoretical peak; memory-limited sizes that fit in cache are left out."
+     "caption": "100% (dashed) is the theoretical compute peak of the machine."
     },
     {
      "file": "C1_precision.png",
      "title": "Number format comparison (GFLOP/s)",
-     "caption": "Each bar group is one size; bars compare number formats."
-    },
-    {
-     "file": "C1_time.png",
-     "title": "Where the time goes (fp32, % of total)",
-     "caption": "Our speed numbers count only the compute part; this shows how much time copying data would add."
+     "caption": "Each bar group is one size; bars compare number formats (fp64 = 64-bit, fp32 = 32-bit, bf16 = 16-bit)."
     },
     {
      "file": "C1_energy.png",
      "title": "Energy efficiency (GFLOP per joule)",
-     "caption": "Work done per joule of energy (higher is better)."
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
     },
     {
      "file": "C1_power.png",
      "title": "Average power while running (watts)",
-     "caption": "Average GPU board power during the measurement."
+     "caption": "Average power drawn by the GPU board during the measurement."
     }
    ],
-   "note": "Earlier script: average of 10-20 timed runs; only some sizes were checked against a reference."
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
   },
   {
-   "id": "GEMV",
-   "name": "Matrix \u00d7 vector (GEMV)",
-   "what": "Multiplies a dense matrix by a vector (an earlier benchmark, not one of the 16 final workloads).",
-   "key": "1.40 TB/s",
+   "id": "C2",
+   "name": "Monte Carlo option pricing",
+   "what": "Prices financial options by simulating many random price paths.",
+   "key": "70.3 Gpaths/s",
    "header": {
     "peak": [
-     "Memory: 40 GB HBM2, 1555 GB/s"
+     "No single hardware limit applies: speed is set by random-number generation and exponentials, so results are reported in Gpaths/s."
     ],
     "measured": [],
-    "achieved": "At sizes larger than the cache: 283 GB/s to 1.48 TB/s (18\u201395% of the theoretical limit); best at size 32768, fp64.",
+    "achieved": "Reached 46.7 Gpaths/s to 70.3 Gpaths/s across sizes; best at number of simulated paths 1G.",
     "why": [
-     "Each matrix value is used exactly once, so memory speed sets the limit; small sizes fit in the cache."
+     "Mostly random-number generation and exponentials; there is no simple operation count, so speed is reported as simulated paths per second."
     ]
    },
    "figures": [
     {
-     "file": "GEMV_heat1.png",
-     "title": "GB/s by number of GPUs and size (fp32)",
-     "caption": "Brighter cells are faster; rows are the number of GPUs used together."
+     "file": "C2_speed.png",
+     "title": "Speed vs problem size (Gpaths/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
     },
     {
-     "file": "GEMV_speed.png",
-     "title": "Speed vs problem size (GB/s)",
-     "caption": "Each line is one number format (mean of the earlier script's runs); dashed lines are theoretical limits. Small sizes can exceed the memory limit because they fit in the on-chip cache."
+     "file": "C2_energy.png",
+     "title": "Energy efficiency (Gpaths per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
     },
     {
-     "file": "GEMV_share.png",
-     "title": "Share of the theoretical peak (%)",
-     "caption": "100% (dashed) is the theoretical peak; memory-limited sizes that fit in cache are left out."
-    },
-    {
-     "file": "GEMV_precision.png",
-     "title": "Number format comparison (GB/s)",
-     "caption": "Each bar group is one size; bars compare number formats."
-    },
-    {
-     "file": "GEMV_time.png",
-     "title": "Where the time goes (fp32, % of total)",
-     "caption": "Our speed numbers count only the compute part; this shows how much time copying data would add."
-    },
-    {
-     "file": "GEMV_energy.png",
-     "title": "Energy efficiency (GB per joule)",
-     "caption": "Work done per joule of energy (higher is better)."
-    },
-    {
-     "file": "GEMV_power.png",
+     "file": "C2_power.png",
      "title": "Average power while running (watts)",
-     "caption": "Average GPU board power during the measurement."
+     "caption": "Average power drawn by the GPU board during the measurement."
     }
    ],
-   "note": "Earlier script: average of 15 timed runs."
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "C3",
+   "name": "Image convolution",
+   "what": "Slides a small filter over a large image, as in image processing.",
+   "key": "159,455 Mpixels/s",
+   "header": {
+    "peak": [
+     "Compute: 108 SMs \u00d7 64 fp32 cores \u00d7 2 \u00d7 1.41 GHz boost = 19.5 TFLOP/s fp32; fp64 9.7, fp64 tensor 19.5, bf16 tensor 312"
+    ],
+    "measured": [
+     "Measured compute limit: 19.2 TFLOP/s fp32 (98% of theory) \u00b7 18.6 TFLOP/s fp64 (191% of theory)"
+    ],
+    "achieved": "Reached 28,652 Mpixels/s to 159,455 Mpixels/s across sizes (12\u201352% of the theoretical limit); best at image size 8K, 1 channel, 3\u00d73 filter.",
+    "why": [
+     "Small filters do little arithmetic per pixel, so only part of the compute limit is reachable; larger filters do more work per pixel and get closer.",
+     "Our own hand-written kernel is the fastest at almost every size on every machine: general-purpose neural-network libraries are not built for one small filter over a large image."
+    ]
+   },
+   "figures": [
+    {
+     "file": "C3_heat1.png",
+     "title": "Mpixels/s by filter size and image size (1 channel)",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "C3_heat2.png",
+     "title": "Mpixels/s by filter size and image size (3 channels)",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "C3_speed.png",
+     "title": "Speed vs problem size (Mpixels/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "C3_share.png",
+     "title": "Share of the theoretical peak (%)",
+     "caption": "100% (dashed) is the theoretical compute peak of the machine."
+    },
+    {
+     "file": "C3_software.png",
+     "title": "Software comparison (speed relative to the fastest)",
+     "caption": "Each colour is one software library; 1.0 means it was the fastest at that size."
+    },
+    {
+     "file": "C3_energy.png",
+     "title": "Energy efficiency (Mpixels per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "C3_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "C4",
+   "name": "Fourier transform (FFT)",
+   "what": "Converts a signal or image into its frequency components.",
+   "key": "2.8 TFLOP/s",
+   "header": {
+    "peak": [
+     "Compute: 108 SMs \u00d7 64 fp32 cores \u00d7 2 \u00d7 1.41 GHz boost = 19.5 TFLOP/s fp32; fp64 9.7, fp64 tensor 19.5, bf16 tensor 312"
+    ],
+    "measured": [
+     "Measured compute limit: 19.2 TFLOP/s fp32 (98% of theory) \u00b7 18.6 TFLOP/s fp64 (191% of theory)"
+    ],
+    "achieved": "Reached 9.25 GFLOP/s to 3.1 TFLOP/s across sizes (0\u201316% of the theoretical limit); best at FFT size 1M, 2-D.",
+    "why": [
+     "An FFT passes over the whole array several times; sizes that fit in the cache run fastest."
+    ]
+   },
+   "figures": [
+    {
+     "file": "C4_speed.png",
+     "title": "Speed vs problem size (GFLOP/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "C4_share.png",
+     "title": "Share of the theoretical peak (%)",
+     "caption": "100% (dashed) is the theoretical compute peak of the machine."
+    },
+    {
+     "file": "C4_energy.png",
+     "title": "Energy efficiency (GFLOP per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "C4_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "C5",
+   "name": "Bilateral image filter",
+   "what": "Smooths an image while keeping its edges sharp.",
+   "key": "40,231 Mpixels/s",
+   "header": {
+    "peak": [
+     "No single hardware limit applies: speed is set by exponentials and neighbourhood reads, so results are reported in Mpixels/s."
+    ],
+    "measured": [],
+    "achieved": "Reached 4,214 Mpixels/s to 40,231 Mpixels/s across sizes; best at image size 8K, radius 2.",
+    "why": [
+     "Dominated by exponentials and reads of each pixel's neighbourhood; there is no simple operation count, so speed is reported as pixels per second."
+    ]
+   },
+   "figures": [
+    {
+     "file": "C5_heat1.png",
+     "title": "Mpixels/s by filter radius and image size",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "C5_speed.png",
+     "title": "Speed vs problem size (Mpixels/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "C5_software.png",
+     "title": "Software comparison (speed relative to the fastest)",
+     "caption": "Each colour is one software library; 1.0 means it was the fastest at that size."
+    },
+    {
+     "file": "C5_energy.png",
+     "title": "Energy efficiency (Mpixels per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "C5_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "C6",
+   "name": "Sorting",
+   "what": "Sorts key-value pairs, as databases do.",
+   "key": "10,945 Mpairs/s",
+   "header": {
+    "peak": [
+     "No single hardware limit applies: speed is set by data movement and comparisons, so results are reported in Mpairs/s."
+    ],
+    "measured": [],
+    "achieved": "Reached 5,476 Mpairs/s to 10,945 Mpairs/s across sizes; best at number of key-value pairs 128M, skewed data.",
+    "why": [
+     "Sorting is limited by moving data and comparing keys; inputs that no longer fit in the cache slow down."
+    ]
+   },
+   "figures": [
+    {
+     "file": "C6_heat1.png",
+     "title": "Mpairs/s by data distribution and size",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "C6_speed.png",
+     "title": "Speed vs problem size (Mpairs/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "C6_energy.png",
+     "title": "Energy efficiency (Mpairs per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "C6_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "C7",
+   "name": "Search in sorted keys",
+   "what": "Looks up many values in a large sorted list, as database indexes do.",
+   "key": "10,170 Mqueries/s",
+   "header": {
+    "peak": [
+     "No single hardware limit applies: speed is set by memory latency of each lookup, so results are reported in Mqueries/s."
+    ],
+    "measured": [],
+    "achieved": "Reached 1,047 Mqueries/s to 40,655 Mqueries/s across sizes; best at number of sorted keys 16K, sorted queries.",
+    "why": [
+     "Each lookup jumps through the sorted keys; once the keys no longer fit in the cache, every step waits on memory."
+    ]
+   },
+   "figures": [
+    {
+     "file": "C7_heat1.png",
+     "title": "Mqueries/s by query order and number of keys",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "C7_speed.png",
+     "title": "Speed vs problem size (Mqueries/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "C7_energy.png",
+     "title": "Energy efficiency (Mqueries per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "C7_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "C8",
+   "name": "AES encryption",
+   "what": "Encrypts data with AES-128 in counter mode.",
+   "key": "178 GB/s",
+   "header": {
+    "peak": [
+     "No single hardware limit applies: speed is set by the encryption rounds, so results are reported in GB/s."
+    ],
+    "measured": [],
+    "achieved": "Reached 170 GB/s to 178 GB/s across sizes; best at data size 4G, hardware crypto on.",
+    "why": [
+     "Processors use their built-in AES instructions; the GPU uses a table-based software kernel. 'Hardware crypto off' shows the processor without those instructions."
+    ]
+   },
+   "figures": [
+    {
+     "file": "C8_speed.png",
+     "title": "Speed vs problem size (GB/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "C8_energy.png",
+     "title": "Energy efficiency (GB per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "C8_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "C9",
+   "name": "SHA-256 hashing",
+   "what": "Computes SHA-256 fingerprints of many messages.",
+   "key": "177 GB/s",
+   "header": {
+    "peak": [
+     "No single hardware limit applies: speed is set by the hash rounds, so results are reported in GB/s."
+    ],
+    "measured": [],
+    "achieved": "Reached 177 GB/s to 371 GB/s across sizes; best at message length 1K, hardware crypto on.",
+    "why": [
+     "Processors use their built-in SHA instructions; the GPU computes the hash in software. Short messages spend more time on per-message overhead."
+    ]
+   },
+   "figures": [
+    {
+     "file": "C9_heat1.png",
+     "title": "GB/s by hardware crypto and message length",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "C9_speed.png",
+     "title": "Speed vs problem size (GB/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "C9_energy.png",
+     "title": "Energy efficiency (GB per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "C9_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "S1",
+   "name": "Histogram",
+   "what": "Counts how many values fall into each bin, as in image and data analysis.",
+   "key": "360,212 Msamples/s",
+   "header": {
+    "peak": [
+     "No single hardware limit applies: speed is set by coordination between threads, so results are reported in Msamples/s."
+    ],
+    "measured": [],
+    "achieved": "Reached 3,121 Msamples/s to 360,212 Msamples/s across sizes; best at number of samples 1G, skewed data, 256 bins.",
+    "why": [
+     "Many threads add to the same counters and must coordinate. Measured with PyTorch's built-in histogram functions (library-level, not hand-tuned code), so results reflect that library."
+    ]
+   },
+   "figures": [
+    {
+     "file": "S1_heat1.png",
+     "title": "Msamples/s by number of bins and size (uniform data)",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "S1_heat2.png",
+     "title": "Msamples/s by number of bins and size (skewed data)",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "S1_speed.png",
+     "title": "Speed vs problem size (Msamples/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "S1_software.png",
+     "title": "Software comparison (speed relative to the fastest)",
+     "caption": "Each colour is one software library; 1.0 means it was the fastest at that size."
+    },
+    {
+     "file": "S1_energy.png",
+     "title": "Energy efficiency (Msamples per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "S1_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "S2",
+   "name": "Physics constraint solver",
+   "what": "Resolves contacts between simulated bodies in batches that must run one after another.",
+   "key": "5,194 iterations/s",
+   "header": {
+    "peak": [
+     "No single hardware limit applies: speed is set by synchronization between batches, so results are reported in iterations/s."
+    ],
+    "measured": [],
+    "achieved": "Reached 94.8 iterations/s to 5,194 iterations/s across sizes; best at constraints per batch batch 65536.",
+    "why": [
+     "Each batch must finish before the next can start, so the cost of synchronizing all cores (or the whole GPU) dominates at small batches."
+    ]
+   },
+   "figures": [
+    {
+     "file": "S2_speed.png",
+     "title": "Speed vs problem size (iterations/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "S2_software.png",
+     "title": "Software comparison (speed relative to the fastest)",
+     "caption": "Each colour is one software library; 1.0 means it was the fastest at that size."
+    },
+    {
+     "file": "S2_energy.png",
+     "title": "Energy efficiency (iterations per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "S2_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
+  },
+  {
+   "id": "A1",
+   "name": "Llama-3 inference",
+   "what": "Runs a Llama-3 language model: processing a prompt and generating new tokens.",
+   "key": "80.6 tokens/s (largest model, generation)",
+   "header": {
+    "peak": [
+     "Memory: 40 GB HBM2, 1555 GB/s",
+     "Compute: 108 SMs \u00d7 64 fp32 cores \u00d7 2 \u00d7 1.41 GHz boost = 19.5 TFLOP/s fp32; fp64 9.7, fp64 tensor 19.5, bf16 tensor 312"
+    ],
+    "measured": [
+     "Measured memory limit: 1.36 TB/s (88% of theory)",
+     "Measured compute limit: 19.2 TFLOP/s fp32 (98% of theory) \u00b7 18.6 TFLOP/s fp64 (191% of theory)"
+    ],
+    "achieved": "Token generation: up to 2,349 tokens/s (69% of the theoretical memory limit at best); Prompt processing: up to 7,661 tokens/s (97% of the theoretical compute limit at best).",
+    "why": [
+     "Generating each token reads all model weights from memory, so it is limited by memory speed; processing a prompt reuses the weights and is limited by compute."
+    ]
+   },
+   "figures": [
+    {
+     "file": "A1_heat1.png",
+     "title": "tokens/s by model and batch size (token generation)",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "A1_heat2.png",
+     "title": "tokens/s by model and prompt length (prompt processing)",
+     "caption": "Brighter cells are faster; each cell shows the measured value."
+    },
+    {
+     "file": "A1_speed.png",
+     "title": "Speed vs problem size (tokens/s)",
+     "caption": "Each line is one setting; points are the median of three runs with their 95% range; dashed lines are theoretical limits, the dotted line the measured memory limit."
+    },
+    {
+     "file": "A1_share.png",
+     "title": "Share of the theoretical peak (%)",
+     "caption": "Token generation is compared with the theoretical memory speed, prompt processing with the theoretical compute peak."
+    },
+    {
+     "file": "A1_software.png",
+     "title": "Software comparison (speed relative to the fastest)",
+     "caption": "Each colour is one software library; 1.0 means it was the fastest at that size."
+    },
+    {
+     "file": "A1_precision.png",
+     "title": "Number format comparison (tokens/s)",
+     "caption": "Each bar group is one size; bars compare number formats (fp64 = 64-bit, fp32 = 32-bit, bf16 = 16-bit)."
+    },
+    {
+     "file": "A1_energy.png",
+     "title": "Energy efficiency (tokens per joule)",
+     "caption": "Work done per joule of energy (higher is better), from the chip's own power reading."
+    },
+    {
+     "file": "A1_power.png",
+     "title": "Average power while running (watts)",
+     "caption": "Average power drawn by the GPU board during the measurement."
+    }
+   ],
+   "note": "Final scripts: every result checked against a reference; median of 3 separate runs."
   }
  ]
 }

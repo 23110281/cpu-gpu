@@ -223,6 +223,82 @@ __device__ void sha256_block(uint32_t h[8], const uint32_t w_in[16]) {
 }
 __global__ void sha256_multi_kernel(const uint8_t* __restrict__ msgs, int64_t msg_len, int64_t count,
                                     uint8_t* __restrict__ digests) {
+  // Fast warp-cooperative coalesced path when msg_len >= 64 and 4-byte aligned.
+  // 16 threads per message load each 64-byte block coalesced into conflict-free shared memory.
+  constexpr int WARPS_PER_BLOCK = 4; // blockDim.x == 128
+  __shared__ uint32_t s_blk[WARPS_PER_BLOCK][32][17];
+  const int warp_id = threadIdx.x >> 5;
+  const int lane = threadIdx.x & 31;
+  const int64_t warp_global = ((int64_t)blockIdx.x * WARPS_PER_BLOCK) + warp_id;
+  const int64_t total_warps = (int64_t)gridDim.x * WARPS_PER_BLOCK;
+
+  if ((msg_len & 3) == 0 && msg_len >= 64 && (((uintptr_t)msgs & 3) == 0)) {
+    const int64_t full = msg_len / 64;
+    const int rem = (int)(msg_len - full * 64);
+    const int tl = (rem + 1 + 8 <= 64) ? 64 : 128;
+    const uint64_t bits = (uint64_t)msg_len * 8;
+
+    for (int64_t m_base = warp_global * 32; m_base < count; m_base += total_warps * 32) {
+      const int64_t m = m_base + lane;
+      const bool active = (m < count);
+      const int valid_in_warp = (int)((count - m_base) < 32 ? (count - m_base) : 32);
+
+      uint32_t h[8] = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+      uint32_t w[16];
+
+      for (int64_t blk = 0; blk < full; ++blk) {
+        // Cooperatively load 2 messages per iteration (16 threads/message = 64B coalesced).
+        const int half = lane >> 4;
+        const int word = lane & 15;
+        for (int j = 0; j < valid_in_warp; j += 2) {
+          const int mj = j + half;
+          if (mj < valid_in_warp) {
+            const uint32_t* src = (const uint32_t*)(msgs + (m_base + mj) * msg_len + blk * 64);
+            s_blk[warp_id][mj][word] = __ldg(src + word);
+          }
+        }
+        __syncwarp();
+        if (active) {
+          #pragma unroll
+          for (int i = 0; i < 16; ++i) {
+            w[i] = __byte_perm(s_blk[warp_id][lane][i], 0, 0x0123);
+          }
+          sha256_block(h, w);
+        }
+        __syncwarp();
+      }
+
+      if (active) {
+        const uint8_t* p = msgs + m * msg_len;
+        uint8_t tail[128];
+        for (int i = 0; i < rem; ++i) tail[i] = p[full * 64 + i];
+        tail[rem] = 0x80;
+        for (int i = rem + 1; i < tl - 8; ++i) tail[i] = 0;
+        for (int i = 0; i < 8; ++i) tail[tl - 1 - i] = (uint8_t)(bits >> (8 * i));
+        for (int blk = 0; blk < tl / 64; ++blk) {
+          #pragma unroll
+          for (int i = 0; i < 16; ++i) {
+            const uint8_t* q = tail + blk * 64 + 4 * i;
+            w[i] = (uint32_t)q[0] << 24 | (uint32_t)q[1] << 16 | (uint32_t)q[2] << 8 | q[3];
+          }
+          sha256_block(h, w);
+        }
+        uint8_t* d = digests + m * 32;
+        if (((uintptr_t)d & 3) == 0) {
+          uint32_t* d32 = (uint32_t*)d;
+          #pragma unroll
+          for (int i = 0; i < 8; ++i) d32[i] = __byte_perm(h[i], 0, 0x0123);
+        } else {
+          for (int i = 0; i < 8; ++i) {
+            d[4*i] = h[i] >> 24; d[4*i+1] = h[i] >> 16; d[4*i+2] = h[i] >> 8; d[4*i+3] = h[i];
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  // Fallback for short/unaligned messages (e.g. FIPS "abc" test vector).
   for (int64_t m = blockIdx.x * (int64_t)blockDim.x + threadIdx.x; m < count; m += (int64_t)gridDim.x * blockDim.x) {
     const uint8_t* p = msgs + m * msg_len;
     uint32_t h[8] = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
@@ -232,7 +308,6 @@ __global__ void sha256_multi_kernel(const uint8_t* __restrict__ msgs, int64_t ms
       for (int i = 0; i < 16; ++i) { const uint8_t* q = p + blk*64 + 4*i; w[i] = (uint32_t)q[0]<<24|(uint32_t)q[1]<<16|(uint32_t)q[2]<<8|q[3]; }
       sha256_block(h, w);
     }
-    // padding: remaining bytes + 0x80 + zeros + 64-bit big-endian bit length (1 or 2 blocks)
     uint8_t tail[128];
     int rem = (int)(msg_len - full * 64);
     for (int i = 0; i < rem; ++i) tail[i] = p[full * 64 + i];
@@ -283,7 +358,7 @@ def cuda():
     try:
         from ._common import cuda_declarations
         fns = ["aes128_ctr_cuda", "sha256_multi_cuda"]
-        return load_inline(name="bench_crypto_cuda_v2", cpp_sources=cuda_declarations(_CUDA_SRC, fns),
+        return load_inline(name="bench_crypto_cuda_v4", cpp_sources=cuda_declarations(_CUDA_SRC, fns),
                            cuda_sources=_CUDA_SRC, functions=fns, extra_cuda_cflags=["-O3"], verbose=False)
     except Exception as e:
         raise Unsupported(f"crypto CUDA extension build failed: {build_error_summary(e)}") from e

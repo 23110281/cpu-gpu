@@ -366,9 +366,9 @@ def test_llama_configs_cpu_libs_fp32_only():
     cpu, gpu = WORKLOAD.configs("cpu"), WORKLOAD.configs("gpu")
     assert {c["lib"] for c in cpu if c["precision"] == "bf16"} == {"torch"}
     assert {c["lib"] for c in cpu if c["precision"] == "fp32"} == {"torch", "openblas", "blis"}
-    assert {c["lib"] for c in gpu if c["phase"] == "prefill"} == {"torch"}
-    assert {c["lib"] for c in gpu if c["phase"] == "decode"} == {"torch", "cudagraph"}
-    assert "cudagraph" not in {c["lib"] for c in cpu}
+    assert {c["lib"] for c in gpu if c["phase"] == "prefill"} == {"torch", "compile"}
+    assert {c["lib"] for c in gpu if c["phase"] == "decode"} == {"torch", "cudagraph", "compile"}
+    assert not ({"cudagraph", "compile"} & {c["lib"] for c in cpu})
 
 
 def test_analysis_library_label():

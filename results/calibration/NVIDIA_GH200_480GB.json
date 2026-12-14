@@ -1,0 +1,94 @@
+{
+  "device_id": "NVIDIA_GH200_480GB",
+  "utc": "2026-12-14T07:30:00.727792+00:00",
+  "placement": "gpu0",
+  "datasheet": {
+    "bandwidth_gbps": 4000,
+    "peak_gflops": {
+      "fp32": 67000,
+      "fp64": 34000,
+      "fp64t": 67000,
+      "bf16": 990000
+    },
+    "derivation": {
+      "bandwidth": "96 GB HBM3, up to 4000 GB/s (NVIDIA GH200 datasheet)",
+      "compute": "132 SMs \u00d7 128 fp32 cores \u00d7 2 \u00d7 ~1.98 GHz = 67 TFLOP/s fp32; fp64 34, fp64 tensor 67, bf16 tensor 990 (NVIDIA GH200 datasheet, dense)"
+    }
+  },
+  "measured": {
+    "bandwidth_gbps": 3500.9553020000003,
+    "bandwidth_convention": "BabelStream Triad as reported (GPU)",
+    "peak_gflops": {
+      "fp32": 51373.05529306144,
+      "fp64": 54618.596468330834
+    }
+  },
+  "provenance": {
+    "babelstream": {
+      "url": "https://github.com/UoB-HPC/BabelStream.git",
+      "tag": "v5.0",
+      "model": "cuda",
+      "array_elems": 134217728,
+      "array_bytes_total": 3221225472,
+      "ws_over_llc": 61.44,
+      "reported_gbps_median": {
+        "Copy": 3208.94484,
+        "Mul": 3175.9851519999997,
+        "Add": 3494.267537,
+        "Triad": 3500.9553020000003,
+        "Dot": 3671.552387
+      },
+      "reported_gbps_runs": [
+        {
+          "Copy": 3209.093494,
+          "Mul": 3176.436134,
+          "Add": 3494.513934,
+          "Triad": 3501.0732599999997,
+          "Dot": 3673.95815
+        },
+        {
+          "Copy": 3208.94484,
+          "Mul": 3176.135465,
+          "Add": 3494.267537,
+          "Triad": 3503.144531,
+          "Dot": 3674.366752
+        },
+        {
+          "Copy": 3207.099801,
+          "Mul": 3175.834852,
+          "Add": 3493.297451,
+          "Triad": 3500.468332,
+          "Dot": 3671.552387
+        },
+        {
+          "Copy": 3209.09829,
+          "Mul": 3175.5389929999997,
+          "Add": 3494.877907,
+          "Triad": 3500.9553020000003,
+          "Dot": 3666.731518
+        },
+        {
+          "Copy": 3208.4845800000003,
+          "Mul": 3175.9851519999997,
+          "Add": 3493.3012390000004,
+          "Triad": 3500.8297420000004,
+          "Dot": 3666.938135
+        }
+      ],
+      "write_allocate_factors": null,
+      "command": "/users/rudra281/cpu-gpu/third_party/BabelStream/build-cuda-sm_90/cuda-stream -s 134217728 -n 100",
+      "raw_output_last": "BabelStream\nVersion: 5.0\nImplementation: CUDA\nRunning kernels 100 times\nPrecision: double\nArray size: 1073.7 MB (=1.1 GB)\nTotal size: 3221.2 MB (=3.2 GB)\nUsing CUDA device NVIDIA GH200 480GB\nDriver: 12040\nMemory: DEFAULT\nReduction kernel config: 528 groups of (fixed) size 1024\nInit: 0.011077 s (=290802.191525 MBytes/sec)\nRead: 0.000996 s (=3235084.574316 MBytes/sec)\nFunction    MBytes/sec  Min (sec)   Max         Average     \nCopy        3208484.580 0.00067     0.00067     0.00067     \nMul         3175985.152 0.00068     0.00068     0.00068     \nAdd         3493301.239 0.00092     0.00093     0.00092     \nTriad       3500829.742 0.00092     0.00092     0.00092     \nDot         3666938.135 0.00059     0.00060     0.00059     \n"
+    },
+    "gemm_fp32": {
+      "torch": 51373.05529306144
+    },
+    "gemm_fp64": {
+      "torch": 54618.596468330834
+    }
+  },
+  "measured_over_datasheet": {
+    "bandwidth": 0.8752388255000001,
+    "gemm_fp32": 0.7667620192994246,
+    "gemm_fp64": 1.6064293078920833
+  }
+}

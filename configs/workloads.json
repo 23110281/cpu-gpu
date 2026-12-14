@@ -343,8 +343,8 @@
         "where": "bench/workloads/c1_gemm.py: torch(MKL) | OpenBLAS | BLIS via CBLAS, fastest kept (EPYC 9354P: OpenBLAS fastest fp32, MKL fastest fp64)"
       },
       "gpu": {
-        "impl": "partial",
-        "where": "bench/workloads/c1_gemm.py: cuBLAS, TF32 off; bf16 ff variant [validated on V100, 3 trials; bf16 variant not yet run: Volta has no bf16]"
+        "impl": "done",
+        "where": "bench/workloads/c1_gemm.py: cuBLAS, TF32 off; bf16 ff variant [validated on V100, A30, A100, GH200, 3 trials]"
       },
       "todo": [
         "Run the bf16 variant on a bf16-capable GPU (A100 or newer)",
@@ -888,8 +888,8 @@
         "where": "bench/workloads/a1_llama.py: full Llama-3 forward (1B/3B/8B shapes, random weights), prefill + decode; linear layers via torch (MKL) | OpenBLAS | BLIS, fastest kept; SDPA for prefill, batched-matmul attention over an in-place KV cache for decode"
       },
       "gpu": {
-        "impl": "partial",
-        "where": "bench/workloads/a1_llama.py: cuBLAS; SDPA for prefill, batched-matmul attention over an in-place KV cache for decode; decode also replayed from a CUDA graph [validated on V100, 3 trials; bf16 variant not yet run: Volta has no bf16]"
+        "impl": "done",
+        "where": "bench/workloads/a1_llama.py: cuBLAS; SDPA for prefill, batched-matmul attention over an in-place KV cache for decode; decode also replayed from a CUDA graph [validated on V100, A30, A100, GH200, 3 trials]"
       },
       "todo": [
         "Re-run on CPUs: decode attention changed in commit 72ab4db (r6615 rows predate it)",

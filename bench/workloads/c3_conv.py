@@ -101,38 +101,55 @@ void conv2d_native_cpu(torch::Tensor x, torch::Tensor w, torch::Tensor out, torc
 _CUDA_SRC = r"""
 #include <torch/extension.h>
 #include <cuda_runtime.h>
-#define TW 32          // output tile 32 x 32 per block; block = 32 x 8 threads, 4 rows per thread
-#define TR 8
+#define TW_X 64        // output tile 64 x 32 per block; block = 32 x 8 threads, 2 cols x 4 consecutive rows per thread
+#define TW_Y 32
+#define TH_R 4
 template <int K>
 __global__ void conv_direct_k(const float* __restrict__ in, float* __restrict__ out, const float* __restrict__ wt,
                               int H, int W) {
-  constexpr int P = K / 2, SW = TW + K - 1;
-  __shared__ float tile[SW][SW + 1];
+  constexpr int P = K / 2, SW_X = TW_X + K - 1, SW_Y = TW_Y + K - 1;
+  __shared__ float tile[SW_Y][SW_X + 1];
   float w[K * K];
   #pragma unroll
   for (int i = 0; i < K * K; ++i) w[i] = __ldg(wt + i);
-  const int c = blockIdx.z, x0 = blockIdx.x * TW, y0 = blockIdx.y * TW;
+  const int c = blockIdx.z, x0 = blockIdx.x * TW_X, y0 = blockIdx.y * TW_Y;
   const float* plane = in + (long long)c * H * W;
-  for (int i = threadIdx.y * TW + threadIdx.x; i < SW * SW; i += TW * TR) {
-    const int ty = i / SW, tx = i % SW, yy = y0 + ty - P, xx = x0 + tx - P;
+  const int tid = threadIdx.y * 32 + threadIdx.x;
+  for (int i = tid; i < SW_Y * SW_X; i += 256) {
+    const int ty = i / SW_X, tx = i % SW_X, yy = y0 + ty - P, xx = x0 + tx - P;
     tile[ty][tx] = (yy >= 0 && yy < H && xx >= 0 && xx < W) ? plane[(long long)yy * W + xx] : 0.f;
   }
   __syncthreads();
-  const int x = x0 + threadIdx.x;
+  const int ly0 = threadIdx.y * TH_R;
   #pragma unroll
-  for (int j = 0; j < TW / TR; ++j) {
-    const int ly = threadIdx.y + j * TR, y = y0 + ly;
-    float acc = 0.f;
+  for (int col = 0; col < 2; ++col) {
+    const int lx = threadIdx.x + col * 32;
+    const int x = x0 + lx;
+    float acc[TH_R] = {0.f, 0.f, 0.f, 0.f};
     #pragma unroll
-    for (int ky = 0; ky < K; ++ky)
+    for (int kx = 0; kx < K; ++kx) {
+      float buf[TH_R + K - 1];
       #pragma unroll
-      for (int kx = 0; kx < K; ++kx) acc += w[ky * K + kx] * tile[ly + ky][threadIdx.x + kx];
-    if (x < W && y < H) out[((long long)c * H + y) * W + x] = acc;
+      for (int r = 0; r < TH_R + K - 1; ++r) buf[r] = tile[ly0 + r][lx + kx];
+      #pragma unroll
+      for (int ky = 0; ky < K; ++ky) {
+        const float wk = w[ky * K + kx];
+        #pragma unroll
+        for (int r = 0; r < TH_R; ++r) acc[r] += wk * buf[r + ky];
+      }
+    }
+    if (x < W) {
+      #pragma unroll
+      for (int r = 0; r < TH_R; ++r) {
+        const int y = y0 + ly0 + r;
+        if (y < H) out[((long long)c * H + y) * W + x] = acc[r];
+      }
+    }
   }
 }
 void conv2d_native_cuda(torch::Tensor x, torch::Tensor w, torch::Tensor out, int64_t k) {
   const int C = x.size(1), H = x.size(2), W = x.size(3);
-  dim3 blk(TW, TR), grd((W + TW - 1) / TW, (H + TW - 1) / TW, C);
+  dim3 blk(32, 8), grd((W + TW_X - 1) / TW_X, (H + TW_Y - 1) / TW_Y, C);
   auto st = at::cuda::getCurrentCUDAStream();
   const float *xp = x.data_ptr<float>(), *wp = w.data_ptr<float>();
   float* op = out.data_ptr<float>();
@@ -166,7 +183,7 @@ def _cuda_ext():
     _ensure_ninja_on_path()
     try:
         src = "#include <ATen/cuda/CUDAContext.h>\n#include <c10/cuda/CUDAException.h>\n" + _CUDA_SRC
-        return load_inline(name="bench_conv_cuda_v2", cpp_sources=C.cuda_declarations(src, ["conv2d_native_cuda"]),
+        return load_inline(name="bench_conv_cuda_v3", cpp_sources=C.cuda_declarations(src, ["conv2d_native_cuda"]),
                            cuda_sources=src, functions=["conv2d_native_cuda"], extra_cuda_cflags=["-O3"])
     except Exception as e:
         raise Unsupported(f"conv CUDA extension build failed: {C.build_error_summary(e)}") from e

@@ -1,0 +1,92 @@
+{
+  "device_id": "Tesla_P100-PCIE-12GB",
+  "utc": "2026-11-16T21:46:57.213077+00:00",
+  "placement": "gpu0",
+  "datasheet": {
+    "bandwidth_gbps": 549,
+    "peak_gflops": {
+      "fp32": 9300,
+      "fp64": 4700
+    },
+    "derivation": {
+      "bandwidth": "12 GB HBM2, 549 GB/s (NVIDIA Tesla P100 PCIe datasheet)",
+      "compute": "3584 cores \u00d7 2 \u00d7 1.30 GHz boost = 9.3 TFLOP/s fp32; fp64 4.7 (NVIDIA datasheet)"
+    }
+  },
+  "measured": {
+    "bandwidth_gbps": 417.24643,
+    "bandwidth_convention": "BabelStream Triad as reported (GPU)",
+    "peak_gflops": {
+      "fp32": 8551.46090411493,
+      "fp64": 4504.3456596203705
+    }
+  },
+  "provenance": {
+    "babelstream": {
+      "url": "https://github.com/UoB-HPC/BabelStream.git",
+      "tag": "v5.0",
+      "model": "cuda",
+      "array_elems": 134217728,
+      "array_bytes_total": 3221225472,
+      "ws_over_llc": 61.44,
+      "reported_gbps_median": {
+        "Copy": 405.94517099999996,
+        "Mul": 405.651174,
+        "Add": 417.283887,
+        "Triad": 417.24643,
+        "Dot": 453.70353700000004
+      },
+      "reported_gbps_runs": [
+        {
+          "Copy": 407.22710800000004,
+          "Mul": 406.799668,
+          "Add": 418.138309,
+          "Triad": 417.95021399999996,
+          "Dot": 453.43386599999997
+        },
+        {
+          "Copy": 405.940567,
+          "Mul": 405.679298,
+          "Add": 417.283887,
+          "Triad": 417.233081,
+          "Dot": 453.780906
+        },
+        {
+          "Copy": 405.94517099999996,
+          "Mul": 405.574486,
+          "Add": 417.276536,
+          "Triad": 417.262266,
+          "Dot": 453.798262
+        },
+        {
+          "Copy": 405.976252,
+          "Mul": 405.499665,
+          "Add": 417.33832900000004,
+          "Triad": 417.21897600000005,
+          "Dot": 453.70353700000004
+        },
+        {
+          "Copy": 405.88264000000004,
+          "Mul": 405.651174,
+          "Add": 417.27837400000004,
+          "Triad": 417.24643,
+          "Dot": 453.569859
+        }
+      ],
+      "write_allocate_factors": null,
+      "command": "/users/rudra281/cpu-gpu/third_party/BabelStream/build-cuda-sm_60/cuda-stream -s 134217728 -n 100",
+      "raw_output_last": "BabelStream\nVersion: 5.0\nImplementation: CUDA\nRunning kernels 100 times\nPrecision: double\nArray size: 1073.7 MB (=1.1 GB)\nTotal size: 3221.2 MB (=3.2 GB)\nUsing CUDA device Tesla P100-PCIE-12GB\nDriver: 13000\nMemory: DEFAULT\nReduction kernel config: 224 groups of (fixed) size 1024\nInit: 0.914805 s (=3521.216998 MBytes/sec)\nRead: 0.007641 s (=421581.508669 MBytes/sec)\nFunction    MBytes/sec  Min (sec)   Max         Average     \nCopy        405882.640  0.00529     0.00530     0.00530     \nMul         405651.174  0.00529     0.00532     0.00530     \nAdd         417278.374  0.00772     0.00779     0.00772     \nTriad       417246.430  0.00772     0.00779     0.00772     \nDot         453569.859  0.00473     0.00475     0.00474     \n"
+    },
+    "gemm_fp32": {
+      "torch": 8551.46090411493
+    },
+    "gemm_fp64": {
+      "torch": 4504.3456596203705
+    }
+  },
+  "measured_over_datasheet": {
+    "bandwidth": 0.7600117122040072,
+    "gemm_fp32": 0.9195119251736484,
+    "gemm_fp64": 0.9583714169405043
+  }
+}

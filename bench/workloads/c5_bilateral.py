@@ -74,6 +74,50 @@ _CUDA_SRC = r"""
 template <bool FAST>
 __global__ void bilateral_kernel(const float* __restrict__ P, float* __restrict__ out, const int* __restrict__ DY,
     const int* __restrict__ DX, const float* __restrict__ SW, int K, int H, int W, int r, float kr) {
+  // 32x16 output tile per 32x8 block (2 rows/thread), input patch staged in shared memory for r <= 7.
+  if (r <= 7 && K <= 256) {
+    __shared__ float tile[30][47];
+    __shared__ int s_dy[256];
+    __shared__ int s_dx[256];
+    __shared__ float s_sw[256];
+    const int tid = threadIdx.y * 32 + threadIdx.x;
+    if (tid < K) {
+      s_dy[tid] = DY[tid];
+      s_dx[tid] = DX[tid];
+      s_sw[tid] = SW[tid];
+    }
+    const int x0 = blockIdx.x * 32, y0 = blockIdx.y * 16;
+    const int sw = 32 + 2 * r, sh = 16 + 2 * r, Wp = W + 2 * r;
+    const int max_y = H + 2 * r - 1, max_x = W + 2 * r - 1;
+    for (int i = tid; i < sh * sw; i += 256) {
+      const int ty = i / sw, tx = i % sw;
+      const int gy = y0 + ty <= max_y ? y0 + ty : max_y;
+      const int gx = x0 + tx <= max_x ? x0 + tx : max_x;
+      tile[ty][tx] = __ldg(&P[(long long)gy * Wp + gx]);
+    }
+    __syncthreads();
+    const int x = x0 + threadIdx.x;
+    if (x < W) {
+      #pragma unroll
+      for (int row = 0; row < 2; ++row) {
+        const int ly = threadIdx.y + row * 8;
+        const int y = y0 + ly;
+        if (y < H) {
+          const float c = tile[ly + r][threadIdx.x + r];
+          float num = 0.f, den = 0.f;
+          for (int k = 0; k < K; ++k) {
+            const float q = tile[ly + r + s_dy[k]][threadIdx.x + r + s_dx[k]];
+            const float d = q - c;
+            const float a = s_sw[k] - d * d * kr;
+            const float w = FAST ? __expf(a) : expf(a);
+            num += w * q; den += w;
+          }
+          out[(long long)y * W + x] = num / den;
+        }
+      }
+    }
+    return;
+  }
   const int x = blockIdx.x * blockDim.x + threadIdx.x, y = blockIdx.y * blockDim.y + threadIdx.y;
   if (x >= W || y >= H) return;
   const int Wp = W + 2 * r;
@@ -91,7 +135,7 @@ __global__ void bilateral_kernel(const float* __restrict__ P, float* __restrict_
 void bilateral_cuda(torch::Tensor P, torch::Tensor out, torch::Tensor dy, torch::Tensor dx, torch::Tensor sw,
                     int64_t r, double inv2sr2, bool fast) {
   const int H = out.size(0), W = out.size(1), K = dy.numel();
-  dim3 blk(32, 8), grd((W + 31) / 32, (H + 7) / 8);
+  dim3 blk(32, 8), grd((W + 31) / 32, (r <= 7 && K <= 256) ? (H + 15) / 16 : (H + 7) / 8);
   auto st = at::cuda::getCurrentCUDAStream();
   if (fast) bilateral_kernel<true><<<grd, blk, 0, st>>>(P.data_ptr<float>(), out.data_ptr<float>(), dy.data_ptr<int>(),
       dx.data_ptr<int>(), sw.data_ptr<float>(), K, H, W, (int)r, (float)inv2sr2);
@@ -120,7 +164,7 @@ def _cuda_ext():
     _ensure_ninja_on_path()
     try:
         src = "#include <ATen/cuda/CUDAContext.h>\n" + _CUDA_SRC
-        return load_inline(name="bench_bilat_cuda_v2", cpp_sources=C.cuda_declarations(src, ["bilateral_cuda"]),
+        return load_inline(name="bench_bilat_cuda_v3", cpp_sources=C.cuda_declarations(src, ["bilateral_cuda"]),
                            cuda_sources=src, functions=["bilateral_cuda"], extra_cuda_cflags=["-O3"])
     except Exception as e:
         raise Unsupported(f"bilateral CUDA extension build failed: {C.build_error_summary(e)}") from e

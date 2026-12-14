@@ -1,0 +1,94 @@
+{
+  "device_id": "NVIDIA_A30",
+  "utc": "2026-11-16T21:18:10.609042+00:00",
+  "placement": "gpu0",
+  "datasheet": {
+    "bandwidth_gbps": 933,
+    "peak_gflops": {
+      "fp32": 10300,
+      "fp64": 5200,
+      "fp64t": 10300,
+      "bf16": 165000
+    },
+    "derivation": {
+      "bandwidth": "24 GB HBM2, 933 GB/s (NVIDIA A30 product page)",
+      "compute": "56 SMs \u00d7 64 fp32 cores \u00d7 2 \u00d7 1.44 GHz boost = 10.3 TFLOP/s fp32; fp64 5.2, fp64 tensor 10.3, bf16 tensor 165 (NVIDIA datasheet, dense)"
+    }
+  },
+  "measured": {
+    "bandwidth_gbps": 819.2322929999999,
+    "bandwidth_convention": "BabelStream Triad as reported (GPU)",
+    "peak_gflops": {
+      "fp32": 9619.446032091715,
+      "fp64": 8739.413519554948
+    }
+  },
+  "provenance": {
+    "babelstream": {
+      "url": "https://github.com/UoB-HPC/BabelStream.git",
+      "tag": "v5.0",
+      "model": "cuda",
+      "array_elems": 134217728,
+      "array_bytes_total": 3221225472,
+      "ws_over_llc": 61.44,
+      "reported_gbps_median": {
+        "Copy": 824.041255,
+        "Mul": 820.44282,
+        "Add": 819.6771530000001,
+        "Triad": 819.2322929999999,
+        "Dot": 857.279244
+      },
+      "reported_gbps_runs": [
+        {
+          "Copy": 823.781733,
+          "Mul": 820.326547,
+          "Add": 839.0045670000001,
+          "Triad": 839.4079449999999,
+          "Dot": 858.102749
+        },
+        {
+          "Copy": 823.924276,
+          "Mul": 820.44282,
+          "Add": 819.6771530000001,
+          "Triad": 819.2279179999999,
+          "Dot": 857.279244
+        },
+        {
+          "Copy": 824.1396060000001,
+          "Mul": 820.596752,
+          "Add": 818.675336,
+          "Triad": 819.177917,
+          "Dot": 857.217647
+        },
+        {
+          "Copy": 824.041255,
+          "Mul": 820.97038,
+          "Add": 836.918887,
+          "Triad": 837.599166,
+          "Dot": 856.895436
+        },
+        {
+          "Copy": 824.237981,
+          "Mul": 820.219705,
+          "Add": 819.2866759999999,
+          "Triad": 819.2322929999999,
+          "Dot": 857.406229
+        }
+      ],
+      "write_allocate_factors": null,
+      "command": "/users/rudra281/cpu-gpu/third_party/BabelStream/build-cuda-sm_80/cuda-stream -s 134217728 -n 100",
+      "raw_output_last": "BabelStream\nVersion: 5.0\nImplementation: CUDA\nRunning kernels 100 times\nPrecision: double\nArray size: 1073.7 MB (=1.1 GB)\nTotal size: 3221.2 MB (=3.2 GB)\nUsing CUDA device NVIDIA A30\nDriver: 13050\nMemory: DEFAULT\nReduction kernel config: 224 groups of (fixed) size 1024\nInit: 0.317538 s (=10144.371678 MBytes/sec)\nRead: 0.003770 s (=854458.902767 MBytes/sec)\nFunction    MBytes/sec  Min (sec)   Max         Average     \nCopy        824237.981  0.00261     0.00263     0.00261     \nMul         820219.705  0.00262     0.00263     0.00262     \nAdd         819286.676  0.00393     0.00395     0.00394     \nTriad       819232.293  0.00393     0.00394     0.00394     \nDot         857406.229  0.00250     0.00275     0.00252     \n"
+    },
+    "gemm_fp32": {
+      "torch": 9619.446032091715
+    },
+    "gemm_fp64": {
+      "torch": 8739.413519554948
+    }
+  },
+  "measured_over_datasheet": {
+    "bandwidth": 0.8780624790996784,
+    "gemm_fp32": 0.9339267992322053,
+    "gemm_fp64": 1.6806564460682591
+  }
+}

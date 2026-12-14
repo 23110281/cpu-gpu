@@ -53,6 +53,16 @@ class FFT(Workload):
         xr.fill_(0).normal_(generator=ctx.generator(1))
         y = torch.empty_like(x)
         fn = (lambda: torch.fft.fft(x, out=y)) if p["dim"] == 1 else (lambda: torch.fft.fft2(x, out=y))
+        if ctx.device_class == "gpu":
+            # Warm cuFFT plan cache before graph capture, then replay via CUDA graph
+            # to eliminate per-call ATen/cuFFT host dispatch overhead on small/medium FFTs.
+            fn()
+            torch.cuda.synchronize(ctx.device)
+            g = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(g):
+                fn()
+            torch.cuda.synchronize(ctx.device)
+            return {"x": x, "y": y, "fn": g.replay, "graph": g, "dim": p["dim"], "N": self._points(p)}
         return {"x": x, "y": y, "fn": fn, "dim": p["dim"], "N": self._points(p)}
 
     def call(self, s):
